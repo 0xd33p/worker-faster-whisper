@@ -4,7 +4,7 @@
 
 ---
 
-[![RunPod](https://api.runpod.io/badge/runpod-workers/worker-faster_whisper)](https://www.runpod.io/console/hub/runpod-workers/worker-faster_whisper)
+[![Runpod](https://api.runpod.io/badge/0xd33p/worker-faster-whisper)](https://console.runpod.io/hub/listing/0xd33p/worker-faster-whisper)
 
 ---
 
