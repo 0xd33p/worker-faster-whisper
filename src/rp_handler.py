@@ -99,9 +99,9 @@ def run_whisper_job(job):
             )
     finally:
         with rp_debugger.LineTimer('cleanup_step'):
-            rp_cleanup.clean(['input_objects'], job_id=job['id'])
             if temp_file and os.path.exists(temp_file):
                 os.remove(temp_file)
+            rp_cleanup.clean(['input_objects'])
 
 
 if __name__ == "__main__":
