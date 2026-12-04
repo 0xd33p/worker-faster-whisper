@@ -193,6 +193,8 @@ Ba chi tiết quan trọng trong sơ đồ này:
 
 Với VoxCPM sau này, sơ đồ giữ nguyên, chỉ thêm một bước: VPS ký thêm link upload cho worker, worker đưa file âm thanh kết quả lên R2, rồi trả về tên file.
 
+Chi tiết key cần tạo, hợp đồng API, code mẫu và checklist go-live: [vps-integration.md](vps-integration.md).
+
 ---
 
 ## 6. Dọn dẹp và chi phí
