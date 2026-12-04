@@ -1,6 +1,6 @@
 {
   "title": "Faster Whisper",
-  "description": "Process audio files using various Whisper models, with options for transcription formatting, language translation and more.",
+  "description": "Process audio files using the Whisper turbo model, with options for transcription formatting, language translation and more.",
   "type": "serverless",
   "category": "audio",
   "iconUrl": "https://dummyimage.com/100x100/0066ff/fff&text=FW",

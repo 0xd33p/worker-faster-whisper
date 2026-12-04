@@ -1,30 +1,19 @@
 """Download Whisper model weights into the image at build time.
 
-Set WHISPER_MODELS (space-separated) to bake only some models, for example
-WHISPER_MODELS="turbo" for a CI image. Unset or empty bakes all of them.
+Only the turbo model is supported. WHISPER_MODELS exists so the build can name
+the model explicitly; any other value is rejected.
 """
 
 import os
 
-ALL_MODELS = [
-    "tiny",
-    "base",
-    "small",
-    "medium",
-    "large-v1",
-    "large-v2",
-    "large-v3",
-    "distil-large-v2",
-    "distil-large-v3",
-    "turbo",
-]
+SUPPORTED_MODELS = ["turbo"]
 
 
 def selected_models(value):
     if not value:
-        return list(ALL_MODELS)
+        return list(SUPPORTED_MODELS)
     models = value.split()
-    unknown = [name for name in models if name not in ALL_MODELS]
+    unknown = [name for name in models if name not in SUPPORTED_MODELS]
     if unknown:
         raise ValueError(f"unknown WHISPER_MODELS: {', '.join(unknown)}")
     return models

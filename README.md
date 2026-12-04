@@ -1,6 +1,6 @@
 ![Faster Whisper Logo](https://5ccaof7hvfzuzf4p.public.blob.vercel-storage.com/banner-pjbGKw0buxbWGhMVC165Gf9qgqWo7I.jpeg)
 
-[Faster Whisper](https://github.com/guillaumekln/faster-whisper) is designed to process audio files using various Whisper models, with options for transcription formatting, language translation and more.
+[Faster Whisper](https://github.com/guillaumekln/faster-whisper) is designed to process audio files using the Whisper turbo model, with options for transcription formatting, language translation and more.
 
 ---
 
@@ -8,18 +8,11 @@
 
 ---
 
-## Models
+## Model
 
-- tiny
-- base
-- small
-- medium
-- large-v1
-- large-v2
-- large-v3
-- distil-large-v2
-- distil-large-v3
 - turbo
+
+This worker supports only the `turbo` model. Requests for any other model are rejected.
 
 ## Input
 
@@ -27,7 +20,7 @@
 | ----------------------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `audio`                             | Path  | URL to Audio file                                                                                                                                                      |
 | `audio_base64`                      | str   | Base64-encoded audio file                                                                                                                                              |
-| `model`                             | str   | Choose a Whisper model. Choices: "tiny", "base", "small", "medium", "large-v1", "large-v2", "large-v3", "distil-large-v2", "distil-large-v3", "turbo". Default: "base" |
+| `model`                             | str   | Whisper model. Choices: "turbo". Default: "turbo"                                                                                                                      |
 | `transcription`                     | str   | Choose the format for the transcription. Choices: "plain_text", "formatted_text", "srt", "vtt". Default: "plain_text"                                                  |
 | `translate`                         | bool  | Translate the text to English when set to True. Default: False                                                                                                         |
 | `translation`                       | str   | Choose the format for the translation. Choices: "plain_text", "formatted_text", "srt", "vtt". Default: "plain_text"                                                    |

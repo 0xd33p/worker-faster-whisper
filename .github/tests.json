@@ -8,7 +8,7 @@
     },
     "input": {
       "audio": "https://github.com/runpod-workers/sample-inputs/raw/main/audio/gettysburg.wav",
-      "model": "base",
+      "model": "turbo",
       "transcription": "plain text",
       "translate": false,
       "temperature": 0,

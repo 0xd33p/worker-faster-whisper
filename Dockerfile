@@ -39,8 +39,8 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     pip install -r /requirements.txt --no-cache-dir
 
 # Copy and run script to fetch models.
-# WHISPER_MODELS (space-separated) bakes a subset; empty bakes every model.
-ARG WHISPER_MODELS=""
+# Only the turbo model is supported.
+ARG WHISPER_MODELS="turbo"
 COPY builder/fetch_models.py /fetch_models.py
 RUN python /fetch_models.py && \
     rm /fetch_models.py
