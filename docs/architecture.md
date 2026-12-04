@@ -195,7 +195,85 @@ Với VoxCPM sau này, sơ đồ giữ nguyên, chỉ thêm một bước: VPS k
 
 ---
 
-## 6. Ai giữ bí mật gì
+## 6. Dọn dẹp và chi phí
+
+Hệ thống có ba lớp dọn dẹp độc lập. Một lớp hỏng thì hai lớp còn lại vẫn chặn được rác.
+
+| Lớp | Xoá gì | Khi nào | Ai làm |
+| --- | --- | --- | --- |
+| Trong worker | File audio đã tải xuống | Ngay sau mỗi job, kể cả khi job lỗi | `handler.py` gọi `rp_cleanup` |
+| Trên R2 | File gốc trong `uploads/` | Ngay sau khi có kết quả | Script, trong khối `finally` |
+| Trên R2, lớp hai | File sót lại | Sau 1 ngày | Lifecycle rule của bucket |
+| Trên RunPod | Cả worker | Sau 5 giây không có job | Cấu hình endpoint |
+| Trên RunPod | Job chạy quá lâu | Sau 10 phút | Execution timeout |
+
+### Worker tải file về đâu
+
+Vào ổ tạm **bên trong container**, đường dẫn:
+
+```
+/jobs/<job_id>/downloaded_files/<uuid>.wav
+```
+
+Đây là ổ của máy GPU, không phải máy bạn. Worker tắt là ổ đó biến mất. Vì vậy sau mỗi job, handler xoá thư mục này ngay để ổ không đầy khi worker phục vụ nhiều job liên tiếp. Nếu handler ném lỗi giữa chừng, khối `finally` vẫn xoá — đây là lý do phải bọc phần xử lý trong `try/finally`.
+
+Kết quả transcript **không** tải về đâu cả: nó nằm trong phản hồi JSON của RunPod, script in ra màn hình. Muốn lưu thì chuyển hướng:
+
+```bash
+python scripts/transcribe.py ./audio.mp3 > transcript.txt
+```
+
+### Số đo thật từ ba lần chạy
+
+| Tình huống | Kết quả | File trên R2 sau đó |
+| --- | --- | --- |
+| File hợp lệ, không `--keep` | COMPLETED, chờ 5,4s + chạy 4,3s | Đã xoá |
+| File hợp lệ, có `--keep` | COMPLETED | Còn lại, để kiểm tra |
+| File rác, không phải audio | FAILED sau 1,4s | **Đã xoá** |
+
+Lần thứ ba là quan trọng nhất: job lỗi vẫn không để lại rác, và script trả mã lỗi `1` để cron hoặc CI biết mà dừng.
+
+### Chi phí tính thế nào
+
+**RunPod** tính tiền từ lúc worker khởi động đến lúc worker tắt hẳn, làm tròn từng giây. Ba giai đoạn đều bị tính:
+
+1. **Cold start** — worker bật, nạp model vào GPU. Với image hiện tại khoảng 7–9 giây.
+2. **Chạy job** — khoảng 4–5 giây cho file 30 giây.
+3. **Chờ** — sau job cuối, worker còn sống thêm `idleTimeout` giây.
+
+Kéo image về thì không tính tiền, nhưng nạp model trong lúc cold start thì có. Vì vậy model được đóng sẵn trong image và nạp một lần khi worker khởi động, không tải từ Hugging Face mỗi job.
+
+Ổ container tính riêng khoảng 0,10 USD/GB/tháng.
+
+**R2** tính 0,015 USD/GB/tháng cho lưu trữ, miễn phí dung lượng tải ra. 10 GB đầu miễn phí. Một file audio 5 MB giữ trong 1 ngày tốn chưa tới 0,000003 USD, nên chi phí R2 gần như bằng 0 nếu dọn đúng.
+
+### Cấu hình tiết kiệm
+
+| Cài đặt | Giá trị nên dùng | Vì sao |
+| --- | --- | --- |
+| Min workers | `0` | Không có job thì không có worker nào chạy |
+| Max workers | `3` | Chặn trường hợp hàng đợi dồn làm bật quá nhiều GPU |
+| Idle timeout | `5` giây | Mặc định, worker tắt nhanh sau job cuối |
+| Execution timeout | `600000` ms | Job kẹt bị giết sau 10 phút, không tính tiền vô hạn |
+| FlashBoot | Bật | Giảm thời gian cold start, không tốn thêm |
+| Biến môi trường | Không có | Không cần token nào trong endpoint |
+
+Nếu traffic dày, tăng idle timeout lên 30–60 giây để đỡ cold start; đổi lại phải trả tiền cho thời gian worker ngồi không.
+
+### Bật lifecycle rule cho bucket
+
+Token hiện tại chỉ có quyền đọc ghi object, không sửa được cấu hình bucket, nên phải làm trong dashboard:
+
+1. R2 → bucket `whisper-jobs` → **Settings** → **Object lifecycle rules**.
+2. Thêm rule `expire-uploads`: prefix `uploads/`, xoá sau **1 ngày**.
+3. Thêm rule `expire-results`: prefix `results/`, xoá sau **7 ngày**.
+4. Bật **Abort incomplete multipart uploads** sau **1 ngày**.
+
+Rule này là lưới an toàn: nếu script bị kill trước khi kịp xoá, hoặc sau này VPS gặp lỗi, file vẫn tự biến mất.
+
+---
+
+## 7. Ai giữ bí mật gì
 
 | Bí mật | Nơi lưu | Ai dùng | Có được đưa lên RunPod? |
 | --- | --- | --- | --- |
@@ -211,7 +289,7 @@ Tab **S3 API Keys** trong RunPod là chìa khoá cho kho riêng của RunPod, kh
 
 ---
 
-## 7. Checklist cấu hình từ số 0
+## 8. Checklist cấu hình từ số 0
 
 Làm theo thứ tự. Mỗi bước có một cách kiểm tra rõ ràng.
 
@@ -309,7 +387,7 @@ Kỳ vọng: các dòng `[r2]`, `[runpod]`, rồi transcript.
 
 ---
 
-## 8. Sự cố thường gặp
+## 9. Sự cố thường gặp
 
 | Hiện tượng | Nguyên nhân | Cách xử lý |
 | --- | --- | --- |
