@@ -8,6 +8,13 @@
 
 ---
 
+## Documentation
+
+- [Architecture and request flow](docs/architecture.md) — how Cloudflare R2, Runpod and the VPS fit together, with diagrams.
+- [scripts/transcribe.py](scripts/transcribe.py) — send one audio file through R2 and Runpod from the command line.
+
+---
+
 ## Model
 
 - turbo
