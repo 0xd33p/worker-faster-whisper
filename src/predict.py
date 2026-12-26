@@ -82,31 +82,36 @@ class Predictor:
         else:
             temperature = [temperature]
 
+        # Shared by transcription and translation so both honour the request.
+        decode_options = {
+            "language": language,
+            "beam_size": beam_size,
+            "best_of": best_of,
+            "patience": patience,
+            "length_penalty": length_penalty,
+            "temperature": temperature,
+            "compression_ratio_threshold": compression_ratio_threshold,
+            "log_prob_threshold": logprob_threshold,
+            "no_speech_threshold": no_speech_threshold,
+            "condition_on_previous_text": condition_on_previous_text,
+            "initial_prompt": initial_prompt,
+            "prefix": None,
+            "suppress_blank": True,
+            "suppress_tokens": parse_suppress_tokens(suppress_tokens),
+            "without_timestamps": False,
+            "max_initial_timestamp": 1.0,
+            "vad_filter": enable_vad,
+        }
+
         # Note: FasterWhisper's transcribe might release the GIL, potentially allowing
         # other threads to acquire the model_lock if transcribe is lengthy.
         # If issues arise, the lock might need to encompass the transcribe call too.
         segments, info = list(
             model.transcribe(
                 str(audio),
-                language=language,
                 task="transcribe",
-                beam_size=beam_size,
-                best_of=best_of,
-                patience=patience,
-                length_penalty=length_penalty,
-                temperature=temperature,
-                compression_ratio_threshold=compression_ratio_threshold,
-                log_prob_threshold=logprob_threshold,
-                no_speech_threshold=no_speech_threshold,
-                condition_on_previous_text=condition_on_previous_text,
-                initial_prompt=initial_prompt,
-                prefix=None,
-                suppress_blank=True,
-                suppress_tokens=[-1],  # Might need conversion from string
-                without_timestamps=False,
-                max_initial_timestamp=1.0,
                 word_timestamps=word_timestamps,
-                vad_filter=enable_vad,
+                **decode_options,
             )
         )
 
@@ -121,7 +126,7 @@ class Predictor:
             translation_segments, _ = model.transcribe(
                 str(audio),
                 task="translate",
-                temperature=temperature,  # Reuse temperature settings for translation
+                **decode_options,
             )
             translation_output = format_segments(
                 translation, list(translation_segments)
@@ -150,6 +155,22 @@ class Predictor:
             results["word_timestamps"] = word_timestamps_list
 
         return results
+
+
+def parse_suppress_tokens(value):
+    """
+    Convert the comma-separated suppress_tokens input to a list of token ids.
+
+    "-1" keeps faster-whisper's default set of non-speech tokens.
+    """
+    if value is None:
+        return [-1]
+    try:
+        return [int(token) for token in value.split(",") if token.strip()]
+    except ValueError:
+        raise ValueError(
+            f"suppress_tokens must be comma-separated integers, got: {value!r}"
+        ) from None
 
 
 def serialize_segments(transcript):
